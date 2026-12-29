@@ -127,8 +127,8 @@ def week_row(w, comp, cash, daily):
             notes.append(f"{HOL[d.isoformat()]} {d.strftime('%a %m/%d')} (drop report still posted)")
     ident = sum(YLD[p] * c[p] for p in PR) - c["v"] if all(c[p] is not None for p in PR) else None
     return {"w": w.isoformat(), "cut": round(c["v"], 2), "cash": round(k["v"], 2), "head": int(k["head"] or 0),
-            "drop": round(drop, 4), "byp": round(LW * drop, 2), "gross": round(gross, 2), "net": round(gross - OPC, 2),
-            "net_lo": round(gross - BAND[1], 2), "net_hi": round(gross - BAND[0], 2),
+            "drop": round(drop, 4), "byp": round(LW * drop, 4), "gross": round(gross, 4), "net": round(gross - OPC, 4),
+            "net_lo": round(gross - BAND[1], 4), "net_hi": round(gross - BAND[0], 4),
             "primals": {p: c[p] for p in PR}, "prim_resid": None if ident is None else round(ident, 4),
             "note": "; ".join(notes), "drop_days": len(used)}
 
@@ -149,7 +149,7 @@ def add_changes(rows):
             tot = r["gross"] - p["gross"]
             res = cu + dr + ca - tot
             maxres = max(maxres, abs(res))
-            r["chg"][tag] = {"t": round(tot, 2), "cu": round(cu, 2), "dr": round(dr, 2), "ca": round(ca, 2), "r": round(res, 4)}
+            r["chg"][tag] = {"t": round(tot, 4), "cu": round(cu, 4), "dr": round(dr, 4), "ca": round(ca, 4), "r": round(res, 6)}
     return maxres
 
 
