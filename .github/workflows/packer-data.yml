@@ -1,0 +1,55 @@
+name: Update packer margin data
+
+on:
+  schedule:
+    # Comprehensive cutout, cash and drop credit for the week ending Friday post Monday by about 2:45 PM Central
+    # (Tuesday after a Monday holiday). These run at 5:15 PM Central in winter (6:15 PM in summer), Monday and Tuesday.
+    # A run that finds nothing new does nothing. The Tuesday run is strict: it fails (red) if last week is still incomplete.
+    - cron: '15 23 * * 1'
+    - cron: '15 23 * * 2'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rewrite the file even if nothing changed (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: packer-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the packer margin data
+        env:
+          MARS_API_KEY: ${{ secrets.MARS_API_KEY }}
+          STRICT: ${{ github.event.schedule == '15 23 * * 2' && 'true' || 'false' }}
+          FORCE: ${{ github.event.inputs.force == 'true' && 'true' || 'false' }}
+        run: |
+          mkdir -p data/beef
+          ARGS="--out data/beef"
+          if [ "$STRICT" = "true" ]; then ARGS="$ARGS --strict"; fi
+          if [ "$FORCE" = "true" ]; then ARGS="$ARGS --force"; fi
+          python beef_data/build_packer_data.py $ARGS
+      - name: Save the result
+        run: |
+          git config user.name "lrp-data-bot"
+          git config user.email "lrp-data-bot@users.noreply.github.com"
+          git add data/beef
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Packer margin data update"
+            git pull --rebase
+            git push
+          fi
