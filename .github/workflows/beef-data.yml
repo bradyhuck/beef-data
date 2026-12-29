@@ -2,10 +2,14 @@ name: Update boxed beef data
 
 on:
   schedule:
-    # The afternoon boxed beef report (LM_XB403) has posted by 3:03 PM Central on every day on record.
-    # These run at 3:20, 4:20 and 5:20 PM Central in winter (4:20, 5:20 and 6:20 in summer), Monday to Friday.
-    # A run that finds nothing new does nothing.
-    - cron: '20 21,22,23 * * 1-5'
+    # The afternoon boxed beef report (LM_XB403) usually posts between 3:00 and 3:15 PM Central.
+    # Winter schedule (UTC minus 6): every 5 minutes from 3:02 to 3:32 PM Central, then 3:47, 4:02, 4:32 and 5:17 PM Central as backups, Monday to Friday.
+    # Odd minutes are used on purpose: GitHub delays or drops runs that start at the top of the hour.
+    # A run that finds nothing new does nothing and commits nothing.
+    # Daylight time (starts Sunday March 14, 2027): change the hours 21, 22, 23 to 20, 21, 22 to keep the same Central times.
+    - cron: '2,7,12,17,22,27,32,47 21 * * 1-5'
+    - cron: '2,32 22 * * 1-5'
+    - cron: '17 23 * * 1-5'
   workflow_dispatch:
     inputs:
       backfill:
