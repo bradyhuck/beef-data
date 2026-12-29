@@ -53,9 +53,20 @@ def pull(section, frm, to, api_dir):
     url = BASE + urllib.parse.quote(section) + f"?q=report_date={frm.strftime('%m/%d/%Y')}:{to.strftime('%m/%d/%Y')}"
     body, _ = fetch(url)
     try:
-        return json.loads(body).get("results", [])
+        data = json.loads(body)
     except ValueError:
-        raise Fail(f"datamart returned something that is not JSON for {section} {frm}..{to}", 2)
+        data = None
+    if isinstance(data, dict):
+        rows = data.get("results", [])
+    elif isinstance(data, list):
+        rows = [r for r in data if isinstance(r, dict) and "report_date" in r]
+        if not rows:
+            rows = [r for x in data if isinstance(x, dict) for r in x.get("results", [])]
+    else:
+        rows = []
+        sample = (body[:200].decode("utf-8", "replace") if isinstance(body, bytes) else str(body)[:200]).replace("\n", " ")
+        log(f"  no data for {section} {frm}..{to}; USDA replied: {sample}")
+    return [r for r in rows if isinstance(r, dict) and r.get("report_date")]
 
 
 def fnum(v):
@@ -164,7 +175,7 @@ def run(a):
             time.sleep(1)
 
     if not days:
-        raise Fail("no report days returned at all", 2)
+        raise Fail("no report days returned at all; see the 'USDA replied' lines above", 2)
 
     changed = [d for d in old if d in days and any(old[d][k] != days[d][k] for k in ["cut"] + PRIMALS)]
     if changed:
